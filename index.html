@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aerodynamic Lift Simulation</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #eef3f8;
+    margin: 0;
+    padding: 25px;
+    color: #1d2939;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+    background: white;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+h1 {
+    text-align: center;
+    color: #174b7a;
+}
+
+.subtitle {
+    text-align: center;
+    color: #667085;
+    margin-bottom: 30px;
+}
+
+.formula {
+    background: #eaf3ff;
+    padding: 20px;
+    text-align: center;
+    border-radius: 10px;
+    font-size: 22px;
+    margin-bottom: 25px;
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.control {
+    background: #f7f9fc;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+input {
+    width: 100%;
+    cursor: pointer;
+}
+
+.value {
+    color: #1769aa;
+    font-weight: bold;
+}
+
+.result {
+    background: #e8f6ee;
+    padding: 20px;
+    text-align: center;
+    border-radius: 10px;
+    margin-top: 25px;
+}
+
+.result h2 {
+    color: #167345;
+    font-size: 32px;
+    margin: 10px;
+}
+
+button {
+    background: #1769aa;
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+button:hover {
+    background: #104c7e;
+}
+
+.graph {
+    margin-top: 30px;
+    padding: 15px;
+}
+
+.euler {
+    background: #f4f0ff;
+    padding: 20px;
+    border-radius: 10px;
+    margin-top: 25px;
+}
+
+.euler h3 {
+    color: #6545a5;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+td, th {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+
+th {
+    background: #eaf3ff;
+}
+
+@media(max-width:600px) {
+    .controls {
+        grid-template-columns: 1fr;
+    }
+
+    body {
+        padding: 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Aerodynamic Lift Simulation</h1>
+
+<p class="subtitle">
+Application of Euler's Theorem for Homogeneous Functions
+</p>
+
+<div class="formula">
+    L = ½ ρ V² S C<sub>L</sub>
+</div>
+
+<h3>Adjust Simulation Parameters</h3>
+
+<div class="controls">
+
+<div class="control">
+<label>Air Density (ρ): 
+<span class="value" id="rhoVal">1.225</span> kg/m³
+</label>
+<input type="range" id="rho" min="0.5" max="2"
+step="0.025" value="1.225">
+</div>
+
+<div class="control">
+<label>Air Velocity (V):
+<span class="value" id="velocityVal">50</span> m/s
+</label>
+<input type="range" id="velocity" min="10" max="100"
+step="5" value="50">
+</div>
+
+<div class="control">
+<label>Wing Area (S):
+<span class="value" id="areaVal">20</span> m²
+</label>
+<input type="range" id="area" min="5" max="50"
+step="1" value="20">
+</div>
+
+<div class="control">
+<label>Lift Coefficient (CL):
+<span class="value" id="clVal">0.5</span>
+</label>
+<input type="range" id="cl" min="0.1" max="1.5"
+step="0.1" value="0.5">
+</div>
+
+</div>
+
+<div class="result">
+<p>Calculated Aerodynamic Lift</p>
+<h2 id="lift">15312.50 N</h2>
+<p id="status">Lift force calculated successfully</p>
+</div>
+
+<div class="graph">
+<h3>Lift Force vs Air Velocity</h3>
+<canvas id="liftChart"></canvas>
+</div>
+
+<div class="euler">
+<h3>Euler's Theorem Verification</h3>
+
+<p>For the lift function:</p>
+
+<p>
+L = ½ ρ V² S C<sub>L</sub>
+</p>
+
+<p>
+ρ (∂L/∂ρ) + S (∂L/∂S)
++ C<sub>L</sub> (∂L/∂C<sub>L</sub>) = L
+</p>
+
+<table>
+<tr>
+<th>Calculation</th>
+<th>Value (N)</th>
+</tr>
+<tr>
+<td>Actual Lift (L)</td>
+<td id="actual">15312.50</td>
+</tr>
+<tr>
+<td>Euler's Theorem Result</td>
+<td id="eulerResult">15312.50</td>
+</tr>
+<tr>
+<td>Difference</td>
+<td id="difference">0.00</td>
+</tr>
+</table>
+
+<p id="verification" style="font-weight:bold;color:green;">
+Euler's theorem verified!
+</p>
+</div>
+
+<button onclick="resetSimulation()">Reset Simulation</button>
+
+</div>
+
+<script>
+
+const rho = document.getElementById("rho");
+const velocity = document.getElementById("velocity");
+const area = document.getElementById("area");
+const cl = document.getElementById("cl");
+
+const ctx = document.getElementById("liftChart");
+
+const chart = new Chart(ctx, {
+    type: "line",
+    data: {
+        labels: [],
+        datasets: [{
+            label: "Lift Force (N)",
+            data: [],
+            borderColor: "#1769aa",
+            backgroundColor: "rgba(23,105,170,0.12)",
+            borderWidth: 3,
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                display: true
+            }
+        },
+        scales: {
+            x: {
+                title: {
+                    display: true,
+                    text: "Velocity (m/s)"
+                }
+            },
+            y: {
+                title: {
+                    display: true,
+                    text: "Lift Force (N)"
+                },
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+function calculate() {
+
+    let r = Number(rho.value);
+    let v = Number(velocity.value);
+    let s = Number(area.value);
+    let c = Number(cl.value);
+
+    let L = 0.5 * r * v * v * s * c;
+
+    // Partial derivatives
+    let dLdrho = 0.5 * v * v * s * c;
+    let dLdS = 0.5 * r * v * v * c;
+    let dLdCL = 0.5 * r * v * v * s;
+
+    // Euler's theorem
+    let euler = r*dLdrho + s*dLdS + c*dLdCL;
+
+    document.getElementById("rhoVal").textContent = r.toFixed(3);
+    document.getElementById("velocityVal").textContent = v;
+    document.getElementById("areaVal").textContent = s;
+    document.getElementById("clVal").textContent = c.toFixed(1);
+
+    document.getElementById("lift").textContent =
+        L.toFixed(2) + " N";
+
+    document.getElementById("actual").textContent =
+        L.toFixed(2);
+
+    document.getElementById("eulerResult").textContent =
+        euler.toFixed(2);
+
+    document.getElementById("difference").textContent =
+        Math.abs(L-euler).toFixed(2);
+
+    document.getElementById("verification").textContent =
+        Math.abs(L-euler) < 0.000001
+        ? "Euler's theorem verified!"
+        : "Check calculation";
+
+    document.getElementById("status").textContent =
+        "Lift calculated at " + v + " m/s";
+
+    // Update graph
+    let speeds = [];
+    let lifts = [];
+
+    for(let speed=10; speed<=100; speed+=5) {
+        speeds.push(speed);
+        lifts.push(0.5*r*speed*speed*s*c);
+    }
+
+    chart.data.labels = speeds;
+    chart.data.datasets[0].data = lifts;
+    chart.update();
+}
+
+// Update whenever a slider changes
+[rho, velocity, area, cl].forEach(input => {
+    input.addEventListener("input", calculate);
+});
+
+function resetSimulation() {
+    rho.value = 1.225;
+    velocity.value = 50;
+    area.value = 20;
+    cl.value = 0.5;
+    calculate();
+}
+
+calculate();
+
+</script>
+
+</body>
+</html>
+
